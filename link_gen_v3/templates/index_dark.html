@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件管理系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --bg-primary: #0f0f0f;
+            --bg-secondary: #1a1a1a;
+            --bg-card: #242424;
+            --bg-hover: #2d2d2d;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --text-muted: #666666;
+            --accent: #00d4aa;
+            --accent-dim: #00a888;
+            --border: #333333;
+            --success: #4ade80;
+            --warning: #fbbf24;
+            --danger: #f87171;
+            --danger-dim: #dc2626;
+        }
+        
+        body { 
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            padding: 40px 0;
+        }
+        
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+        
+        .header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+        
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+        
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        
+        .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        
+        .card-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            border: 1px solid var(--border);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .btn:hover {
+            background: var(--bg-hover);
+        }
+        
+        .btn-primary {
+            background: var(--accent);
+            color: var(--bg-primary);
+            border-color: var(--accent);
+        }
+        
+        .btn-primary:hover {
+            background: var(--accent-dim);
+            border-color: var(--accent-dim);
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            border-color: var(--danger);
+        }
+        
+        .btn-danger:hover {
+            background: var(--danger-dim);
+            border-color: var(--danger-dim);
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: var(--bg-primary);
+            border-color: var(--success);
+        }
+        
+        .btn-warning {
+            background: var(--warning);
+            color: var(--bg-primary);
+            border-color: var(--warning);
+        }
+        
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 0.75rem;
+        }
+        
+        .card-body {
+            padding: 0;
+            overflow-x: auto;
+        }
+        
+        .file-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+        }
+        
+        .file-table th {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            padding: 14px 12px;
+            text-align: left;
+            font-weight: 500;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+        
+        .file-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.85rem;
+            vertical-align: middle;
+        }
+        
+        .file-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .file-table tr:hover td {
+            background: var(--bg-hover);
+        }
+        
+        .file-name {
+            font-weight: 500;
+            color: var(--text-primary);
+            max-width: 180px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .file-ext {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+        
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        .status-online {
+            background: rgba(74, 222, 128, 0.15);
+            color: var(--success);
+        }
+        
+        .status-offline {
+            background: rgba(248, 113, 113, 0.15);
+            color: var(--danger);
+        }
+        
+        .action-btns {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        
+        .size-badge {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+        
+        .time-info {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+        
+        .count-info {
+            color: var(--text-secondary);
+        }
+        
+        .count-info span {
+            color: var(--accent);
+            font-weight: 600;
+        }
+        
+        .password-badge {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        
+        .password-total {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        
+        .password-remain {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--success);
+        }
+        
+        .password-low {
+            color: var(--warning);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+        
+        .empty-state svg {
+            width: 48px;
+            height: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-muted);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.show {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 400px;
+            width: 90%;
+        }
+        
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        
+        .modal-body {
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            z-index: 2000;
+            display: none;
+        }
+        
+        .toast.show {
+            display: block;
+        }
+        
+        .toast-success {
+            border-color: var(--success);
+            color: var(--success);
+        }
+        
+        .toast-error {
+            border-color: var(--danger);
+            color: var(--danger);
+        }
+        
+        @media (max-width: 768px) {
+            .stats-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .card-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>文件管理</h1>
+            <p>文件列表与密码池状态</p>
+        </div>
+        
+        <div class="stats-bar">
+            <div class="stat-card">
+                <div class="stat-value" id="totalFiles">-</div>
+                <div class="stat-label">文件总数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalDownloads">-</div>
+                <div class="stat-label">总下载次数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="passwordPoolSize">-</div>
+                <div class="stat-label">密码池总数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="passwordRemaining">-</div>
+                <div class="stat-label">剩余密码</div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">文件列表</span>
+                <div class="card-actions">
+                    <button class="btn btn-primary" onclick="showGeneratePoolModal()">生成密码池</button>
+                    <button class="btn" onclick="loadData()">刷新</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="loadingState" class="loading">加载中...</div>
+                <div id="emptyState" class="empty-state" style="display: none;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                    </svg>
+                    <p>暂无文件</p>
+                </div>
+                <table id="fileTable" class="file-table" style="display: none;">
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">序号</th>
+                            <th style="width: 180px;">文件名</th>
+                            <th style="width: 70px;">格式</th>
+                            <th style="width: 80px;">大小</th>
+                            <th style="width: 80px;">状态</th>
+                            <th style="width: 140px;">上传时间</th>
+                            <th style="width: 80px;">提取次数</th>
+                            <th style="width: 100px;">密码池</th>
+                            <th style="width: 200px;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fileTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 生成密码池弹窗 -->
+    <div id="generatePoolModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-title">生成密码池</div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">密码数量 (1-1024)</label>
+                    <input type="number" id="poolCount" class="form-input" value="100" min="1" max="1024">
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal('generatePoolModal')">取消</button>
+                <button class="btn btn-primary" onclick="generatePool()">生成</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast 提示 -->
+    <div id="toast" class="toast"></div>
+    
+    <script>
+        let currentFiles = [];
+        
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast show toast-' + type;
+            setTimeout(() => {
+                toast.className = 'toast';
+            }, 3000);
+        }
+        
+        function showGeneratePoolModal() {
+            document.getElementById('generatePoolModal').classList.add('show');
+        }
+        
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('show');
+        }
+        
+        async function generatePool() {
+            const count = parseInt(document.getElementById('poolCount').value);
+            if (count < 1 || count > 1024) {
+                showToast('密码数量需在1-1024之间', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/link-gen-v3/api/password/pool/generate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({count})
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showToast('密码池生成成功！');
+                    closeModal('generatePoolModal');
+                    loadData();
+                } else {
+                    showToast(data.message || '生成失败', 'error');
+                }
+            } catch (e) {
+                showToast('生成失败: ' + e.message, 'error');
+            }
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + sizes[i];
+        }
+        
+        function getFileExtension(filename) {
+            return filename.split('.').pop().toLowerCase();
+        }
+        
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+        
+        async function toggleFileStatus(fileId) {
+            try {
+                const response = await fetch('/link-gen-v3/api/admin/files/' + fileId + '/toggle', {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showToast('状态更新成功');
+                    loadData();
+                } else {
+                    showToast(data.message || '操作失败', 'error');
+                }
+            } catch (e) {
+                showToast('操作失败: ' + e.message, 'error');
+            }
+        }
+        
+        async function deleteFile(fileId) {
+            if (!confirm('确定要删除这个文件吗？此操作不可恢复。')) return;
+            
+            try {
+                const response = await fetch('/link-gen-v3/api/admin/files/' + fileId, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showToast('文件删除成功');
+                    loadData();
+                } else {
+                    showToast(data.message || '删除失败', 'error');
+                }
+            } catch (e) {
+                showToast('删除失败: ' + e.message, 'error');
+            }
+        }
+        
+        async function generateLink(fileId) {
+            try {
+                const response = await fetch('/link-gen-v3/api/links/create', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        file_id: fileId,
+                        max_downloads: 100,
+                        expire_minutes: 1440,
+                        ip_limit_minutes: 60,
+                        ip_limit_count: 3
+                    })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    const link = window.location.origin + '/link-gen-v3/api/files/download?code=' + data.link_code;
+                    showToast('链接: ' + link);
+                    loadData();
+                } else {
+                    showToast(data.message || '生成失败', 'error');
+                }
+            } catch (e) {
+                showToast('生成失败: ' + e.message, 'error');
+            }
+        }
+        
+        async function loadData() {
+            try {
+                const [filesResponse, poolResponse] = await Promise.all([
+                    fetch('/link-gen-v3/api/public/files'),
+                    fetch('/link-gen-v3/api/password/pool/public_status')
+                ]);
+                
+                const filesData = await filesResponse.json();
+                const poolData = await poolResponse.json();
+                
+                if (poolData.success) {
+                    document.getElementById('passwordPoolSize').textContent = poolData.total;
+                    document.getElementById('passwordRemaining').textContent = poolData.available;
+                }
+                
+                if (filesData.success) {
+                    currentFiles = filesData.files;
+                    document.getElementById('totalFiles').textContent = currentFiles.length;
+                    document.getElementById('totalDownloads').textContent = 
+                        currentFiles.reduce((sum, f) => sum + (f.download_count || 0), 0);
+                    
+                    if (currentFiles.length > 0) {
+                        const tbody = document.getElementById('fileTableBody');
+                        tbody.innerHTML = currentFiles.map((file, index) => {
+                            const ext = getFileExtension(file.filename);
+                            const isOnline = file.status !== 0;
+                            const downloadInfo = file.link_count > 0 
+                                ? `<span>${file.download_count || 0}</span> 次`
+                                : '未生成';
+                            
+                            return `
+                                <tr>
+                                    <td>${index + 1}</td>
+                                    <td><div class="file-name" title="${file.original_name || file.filename}">${file.original_name || file.filename}</div></td>
+                                    <td><span class="file-ext">${ext}</span></td>
+                                    <td><span class="size-badge">${formatFileSize(file.file_size)}</span></td>
+                                    <td>
+                                        <span class="status-badge ${isOnline ? 'status-online' : 'status-offline'}">
+                                            ${isOnline ? '● 上线' : '○ 下线'}
+                                        </span>
+                                    </td>
+                                    <td><span class="time-info">${formatDate(file.upload_time)}</span></td>
+                                    <td><div class="count-info">${downloadInfo}</div></td>
+                                    <td>
+                                        <div class="password-badge">
+                                            <div class="password-total">共 ${poolData.total || 0} 组</div>
+                                            <div class="password-remain ${poolData.available < 20 ? 'password-low' : ''}">
+                                                剩余 ${poolData.available || 0}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="action-btns">
+                                            <button class="btn btn-sm ${isOnline ? 'btn-warning' : 'btn-success'}" onclick="toggleFileStatus(${file.id})">
+                                                ${isOnline ? '下线' : '上线'}
+                                            </button>
+                                            <button class="btn btn-sm btn-primary" onclick="generateLink(${file.id})">
+                                                生成链接
+                                            </button>
+                                            <button class="btn btn-sm btn-danger" onclick="deleteFile(${file.id})">
+                                                删除
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('');
+                        
+                        document.getElementById('loadingState').style.display = 'none';
+                        document.getElementById('emptyState').style.display = 'none';
+                        document.getElementById('fileTable').style.display = 'table';
+                    } else {
+                        document.getElementById('loadingState').style.display = 'none';
+                        document.getElementById('emptyState').style.display = 'block';
+                    }
+                }
+            } catch (error) {
+                console.error('加载失败:', error);
+                document.getElementById('loadingState').textContent = '加载失败，请刷新';
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', loadData);
+    </script>
+    <div class="admin-link" style="position:fixed;bottom:24px;right:24px;z-index:1000;">
+        <a href="/link-gen-v3/admin" style="display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;background:var(--bg-card);color:var(--accent);border-radius:50%;text-decoration:none;font-size:1.5rem;border:1px solid var(--border);transition:all .2s;box-shadow:0 4px 12px rgba(0,0,0,0.3);">⚙️</a>
+    </div>
+</body>
+</html>

@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台 - 文件管理系统</title>
+    <!-- 页面加载前恢复 Tab 状态 -->
+    <script>
+        (function() {
+            var savedTab = localStorage.getItem('activeTab');
+            if (!savedTab || savedTab === 'upload') return;
+            document.write('<style>');
+            document.write('.tab-content { display: none !important; }');
+            document.write('#' + savedTab + '-tab { display: block !important; }');
+            document.write('</style>');
+        })();
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --bg-primary: #0f0f0f;
+            --bg-secondary: #1a1a1a;
+            --bg-card: #242424;
+            --bg-hover: #2d2d2d;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --text-muted: #666666;
+            --accent: #00d4aa;
+            --accent-dim: #00a888;
+            --border: #333333;
+            --success: #4ade80;
+            --warning: #fbbf24;
+            --danger: #f87171;
+            --danger-dim: #dc2626;
+        }
+        
+        body { 
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+        
+        .navbar {
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .navbar h1 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--accent);
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .logout-btn {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        
+        .logout-btn:hover {
+            background: var(--danger);
+            border-color: var(--danger);
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+            min-width: 0;
+        }
+        
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            min-width: 0;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+        
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+        
+        .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        
+        .card-title {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        
+        .card-body {
+            padding: 20px;
+        }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            border: 1px solid var(--border);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn:hover {
+            background: var(--bg-hover);
+        }
+        
+        .btn-primary {
+            background: var(--accent);
+            color: var(--bg-primary);
+            border-color: var(--accent);
+        }
+        
+        .btn-primary:hover {
+            background: var(--accent-dim);
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+            border-color: var(--danger);
+        }
+        
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.75rem;
+        }
+        
+        .upload-area {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .upload-area:hover {
+            border-color: var(--accent);
+            background: var(--bg-hover);
+        }
+        
+        .upload-area.dragover {
+            border-color: var(--accent);
+            background: rgba(0, 212, 170, 0.1);
+        }
+        
+        .file-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+        }
+        
+        .file-table th {
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            padding: 14px 12px;
+            text-align: left;
+            font-weight: 500;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .file-table td {
+            padding: 14px 12px;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.85rem;
+            vertical-align: middle;
+        }
+        
+        .file-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .file-table tr:hover td {
+            background: var(--bg-hover);
+        }
+        
+        .file-name {
+            font-weight: 500;
+            max-width: 180px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .file-ext {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            background: var(--bg-secondary);
+            color: var(--text-secondary);
+            border: 1px solid var(--border);
+        }
+        
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        .status-online {
+            background: rgba(74, 222, 128, 0.15);
+            color: var(--success);
+        }
+        
+        .status-offline {
+            background: rgba(248, 113, 113, 0.15);
+            color: var(--danger);
+        }
+        
+        .size-badge {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+        
+        .time-info {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+        }
+        
+        .action-btns {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        
+        .password-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        
+        .password-total {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+        
+        .password-remain {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--success);
+        }
+        
+        .password-low {
+            color: var(--warning);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.show {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 400px;
+            width: 90%;
+        }
+        
+        .modal-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            z-index: 2000;
+            display: none;
+        }
+        
+        .toast.show {
+            display: block;
+        }
+        
+        /* 复制按钮动画效果 */
+        .btn-copy-animate {
+            animation: copyPulse 0.4s ease-in-out !important;
+        }
+        
+        @keyframes copyPulse {
+            0% { transform: scale(1); background: var(--accent); }
+            50% { transform: scale(1.25); background: #22c55e; }
+            100% { transform: scale(1); background: var(--accent); }
+        }
+        
+        .tab-nav {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+        }
+        
+        .tab {
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+        }
+        
+        .tab.active {
+            background: var(--accent);
+            color: var(--bg-primary);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @media (max-width: 768px) {
+            .stats-bar {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .stats-bar .stat-card:last-child {
+                grid-column: span 2;
+            }
+            
+            .navbar {
+                padding: 12px 16px;
+            }
+            
+            .navbar h1 {
+                font-size: 1rem;
+            }
+            
+            .container {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>📁 管理后台</h1>
+        <div class="user-info">
+            <span id="adminName">admin</span>
+            <a href="/link-gen-v3/api/admin/logout" class="logout-btn">退出</a>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="stats-bar">
+            <div class="stat-card">
+                <div class="stat-value" id="totalFiles">-</div>
+                <div class="stat-label">文件总数</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalDownloads">-</div>
+                <div class="stat-label">总下载次数</div>
+            </div>
+            <div class="stat-card">
+                <div style="display: flex; align-items: center; justify-content: center; height: 100%;">
+                    <div class="upload-area" id="uploadArea" style="border: 1px dashed var(--border); border-radius: 8px; padding: 12px; width: 100%; cursor: pointer;" onclick="document.getElementById('fileInput').click()">
+                        <p style="color: var(--text-muted); margin: 0; font-size: 0.85rem;">点击上传文件</p>
+                    </div>
+                    <input type="file" id="fileInput" style="display: none;" onchange="handleFileSelect(this.files)">
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-nav" style="display: none;">
+            <div class="tab active" data-tab="files" onclick="switchTab('files')">文件管理</div>
+        </div>
+        
+        <div id="files-tab" class="tab-content" style="display: block !important;">
+            <div id="uploadProgress" style="display: none; margin-bottom: 15px;">
+                <div style="background: var(--bg-secondary); border-radius: 4px; height: 8px;">
+                    <div id="progressBar" style="background: var(--accent); height: 100%; border-radius: 4px; width: 0%;"></div>
+                </div>
+                <p id="progressText" style="text-align: center; margin-top: 8px; font-size: 0.85rem; color: var(--text-secondary);"></p>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">文件列表</span>
+                    <button class="btn btn-primary" onclick="loadFiles()">刷新</button>
+                </div>
+                <div class="card-body" style="padding: 0; overflow-x: auto;">
+                    <table id="fileTable" class="file-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 40px;">#</th>
+                                <th>文件名</th>
+                                <th style="width: 60px;">格式</th>
+                                <th style="width: 70px;">大小</th>
+                                <th style="width: 140px;">上传时间</th>
+                                <th style="width: 50px;">状态</th>
+                                <th style="width: 50px;">下载</th>
+                                <th style="width: 50px;">详情</th>
+                                <th style="width: 140px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fileTableBody">
+                        </tbody>
+                    </table>
+                    <div id="emptyState" class="empty-state" style="display: none; padding: 40px; text-align: center; color: var(--text-muted);">
+                        暂无文件
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 生成密码池弹窗 -->
+    <div id="generatePoolModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-title">生成密码池</div>
+            <div class="form-group">
+                <label class="form-label">密码数量 (1-1024)</label>
+                <input type="number" id="poolCount" class="form-input" value="100" min="1" max="1024">
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal('generatePoolModal')">取消</button>
+                <button class="btn btn-primary" onclick="generatePool()">生成</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 取件码设置弹窗 -->
+    <div id="pickupCodeModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-title">取件码设置</div>
+            <input type="hidden" id="pickupFileId">
+            <div class="form-group">
+                <label class="form-label">取件码数量 (1-10000)</label>
+                <input type="number" id="pickupCodeCount" class="form-input" value="10" min="1" max="10000">
+            </div>
+            <div class="form-group">
+                <label class="form-label">有效期 (分钟)</label>
+                <select id="pickupExpireMinutes" class="form-input">
+                    <option value="30">30分钟</option>
+                    <option value="60">1小时</option>
+                    <option value="1440" selected>1天</option>
+                    <option value="4320">3天</option>
+                    <option value="10080">7天</option>
+                    <option value="43200">30天</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn" onclick="closeModal('pickupCodeModal')">取消</button>
+                <button class="btn btn-primary" onclick="generatePickupCodes()">生成取件码</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="toast" class="toast"></div>
+    
+    <script>
+        // 复制链接到剪贴板
+        function copyLink(btn) {
+            const url = btn.getAttribute('data-url');
+            if (!url) { showToast('链接无效', 'error'); return; }
+            
+            const originalHTML = btn.innerHTML;
+            
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(() => {
+                    showToast('链接已复制到剪贴板！');
+                    btn.innerHTML = '✓';
+                    btn.classList.add('btn-copy-animate');
+                    setTimeout(() => {
+                        btn.innerHTML = originalHTML;
+                        btn.classList.remove('btn-copy-animate');
+                    }, 400);
+                }).catch(err => {
+                    showToast('复制失败: ' + err.message, 'error');
+                });
+            } else {
+                // fallback
+                const textarea = document.createElement('textarea');
+                textarea.value = url;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast('链接已复制到剪贴板！');
+                btn.innerHTML = '✓';
+                btn.classList.add('btn-copy-animate');
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                    btn.classList.remove('btn-copy-animate');
+                }, 400);
+            }
+        }
+        
+        function copyText(text, btn) {
+            if (!btn) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast('已复制到剪贴板！');
+                }).catch(() => {
+                    const textarea = document.createElement('textarea');
+                    textarea.value = text;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    showToast('已复制到剪贴板！');
+                });
+                return;
+            }
+            
+            const originalHTML = btn.innerHTML;
+            
+            // 检查是否支持 Clipboard API
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    showToast('已复制到剪贴板！');
+                    btn.innerHTML = '✓';
+                    btn.classList.add('btn-copy-animate');
+                    setTimeout(() => {
+                        btn.innerHTML = originalHTML;
+                        btn.classList.remove('btn-copy-animate');
+                    }, 400);
+                }).catch(() => {
+                    // fallback
+                    const textarea = document.createElement('textarea');
+                    textarea.value = text;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    showToast('已复制到剪贴板！');
+                    
+                    btn.innerHTML = '✓';
+                    btn.classList.add('btn-copy-animate');
+                    setTimeout(() => {
+                        btn.innerHTML = originalHTML;
+                        btn.classList.remove('btn-copy-animate');
+                    }, 400);
+                });
+            } else {
+                // 使用传统方式
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast('已复制到剪贴板！');
+                
+                btn.innerHTML = '✓';
+                btn.classList.add('btn-copy-animate');
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                    btn.classList.remove('btn-copy-animate');
+                }, 400);
+            }
+        }
+        
+        function toggleRowDetail(fileId) {
+            const detailRow = document.getElementById('detail-' + fileId);
+            const btn = detailRow.previousElementSibling.querySelector('td:nth-child(8) button');
+            if (detailRow.style.display === 'none') {
+                detailRow.style.display = 'table-row';
+                btn.textContent = '收起';
+                // 加载链接数据
+                loadFileLinks(fileId);
+            } else {
+                detailRow.style.display = 'none';
+                btn.textContent = '展开';
+            }
+        }
+        
+        async function loadFileLinks(fileId) {
+            const container = document.getElementById('links-container-' + fileId);
+            if (!container) return;
+            
+            container.innerHTML = '<div style="color: var(--text-muted);">加载中...</div>';
+            
+            try {
+                const response = await fetch('/link-gen-v3/api/admin/files/' + fileId + '/links');
+                const data = await response.json();
+                
+                if (!data.success) {
+                    container.innerHTML = '<div style="color: var(--danger);">' + (data.message || '加载失败') + '</div>';
+                    return;
+                }
+                
+                const links = data.links || [];
+                
+                if (links.length === 0) {
+                    container.innerHTML = '<div style="color: var(--text-muted);">暂无取件码，请点击"取件码设置"生成</div>';
+                    return;
+                }
+                
+                // 统计
+                let usedCount = 0;
+                links.forEach(l => { if (l.current_downloads > 0) usedCount++; });
+                
+                let html = '<div style="margin-bottom: 12px; display: flex; gap: 16px; flex-wrap: wrap;">';
+                html += '<div><strong style="color: var(--text-secondary); font-size: 12px;">取件码数量：</strong><span style="font-size: 12px; color: var(--accent);">' + links.length + '</span></div>';
+                html += '<div><strong style="color: var(--text-secondary); font-size: 12px;">有效期：</strong><span style="font-size: 12px; color: var(--text);">' + links[0].valid_minutes + '分钟</span></div>';
+                html += '<div><strong style="color: var(--text-secondary); font-size: 12px;">已使用：</strong><span style="font-size: 12px; color: var(--danger);">' + usedCount + '</span></div>';
+                html += '<div><strong style="color: var(--text-secondary); font-size: 12px;">未使用：</strong><span style="font-size: 12px; color: var(--accent);">' + (links.length - usedCount) + '</span></div>';
+                html += '</div>';
+                
+                // 显示每个链接
+                html += '<div style="display: flex; gap: 8px; flex-wrap: wrap; max-height: 200px; overflow-y: auto;">';
+                links.forEach(link => {
+                    const isUsed = link.current_downloads > 0;
+                    const isExpired = link.is_expired;
+                    const bgColor = isUsed ? '#f8717140' : (isExpired ? '#66666640' : '#22c55e40');
+                    const borderColor = isUsed ? '#f87171' : (isExpired ? '#666666' : '#22c55e');
+                    const text = isUsed ? '已用' : (isExpired ? '过期' : '可用');
+                    
+                    html += '<div style="background: ' + bgColor + '; border: 1px solid ' + borderColor + '; border-radius: 4px; padding: 4px 8px; font-size: 11px; font-family: monospace; display: flex; align-items: center; gap: 4px;">';
+                    html += '<span style="color: var(--text);">' + link.link_code + '</span>';
+                    html += ' <span style="color: ' + borderColor + ';">' + text + '</span>';
+                    html += '<button onclick="copyText(\'' + link.link_code + '\', this)" style="background: none; border: none; color: var(--accent); cursor: pointer; padding: 0 2px; font-size: 10px;">📋</button>';
+                    html += '</div>';
+                });
+                html += '</div>';
+                
+                container.innerHTML = html;
+            } catch (e) {
+                container.innerHTML = '<div style="color: var(--danger);">加载失败: ' + e.message + '</div>';
+            }
+        }
+        
+        function showPickupCodeModal(fileId) {
+            document.getElementById('pickupFileId').value = fileId;
+            document.getElementById('pickupCodeCount').value = 10;
+            document.getElementById('pickupExpireMinutes').value = 1440;
+            document.getElementById('pickupCodeModal').classList.add('show');
+        }
+        
+        async function generatePickupCodes() {
+            const fileId = parseInt(document.getElementById('pickupFileId').value);
+            const count = parseInt(document.getElementById('pickupCodeCount').value);
+            const expireMinutes = parseInt(document.getElementById('pickupExpireMinutes').value);
+            
+            if (count < 1 || count > 10000) {
+                showToast('取件码数量需在1-10000之间', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/link-gen-v3/api/links/create', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        file_id: fileId,
+                        max_downloads: count,
+                        expire_minutes: expireMinutes
+                    })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showToast('取件码生成成功！');
+                    document.getElementById('pickupCodeModal').classList.remove('show');
+                    // 只刷新当前文件的取件码列表，不收起折叠框
+                    loadFileLinks(fileId);
+                } else {
+                    showToast(data.message || '生成失败', 'error');
+                }
+            } catch (e) {
+                showToast('生成失败: ' + e.message, 'error');
+            }
+        }
+        
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast show toast-' + type;
+            setTimeout(() => {
+                toast.className = 'toast';
+            }, 3000);
+        }
+        
+        function switchTab(tabName) {
+            // 保存到 localStorage
+            localStorage.setItem('activeTab', tabName);
+            
+            // 更新 tab 样式
+            document.querySelectorAll('.tab').forEach(t => {
+                t.classList.remove('active');
+                if (t.getAttribute('data-tab') === tabName) {
+                    t.classList.add('active');
+                }
+            });
+            
+            // 更新内容显示
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        const targetTab = document.getElementById(tabName + '-tab');
+        if (targetTab) {
+            targetTab.classList.add('active');
+            targetTab.style.display = 'block';
+        }
+            
+            if (tabName === 'files') {
+                loadFiles();
+            }
+            // passwords Tab 不需要加载数据
+        }
+        
+        function showGeneratePoolModal() {
+            document.getElementById('generatePoolModal').classList.add('show');
+        }
+        
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('show');
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + sizes[i];
+        }
+        
+        function getFileExtension(filename) {
+            return filename.split('.').pop().toLowerCase();
+        }
+        
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+        
+        // Upload
+        async function handleFileSelect(files) {
+            if (files.length === 0) return;
+            
+            const file = files[0];
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            const progressDiv = document.getElementById('uploadProgress');
+            const progressBar = document.getElementById('progressBar');
+            const progressText = document.getElementById('progressText');
+            
+            progressDiv.style.display = 'block';
+            progressBar.style.width = '0%';
+            progressText.textContent = '上传中...';
+            
+            try {
+                const response = await fetch('/link-gen-v3/api/files/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    progressBar.style.width = '100%';
+                    progressText.textContent = '上传成功！';
+                    showToast('文件上传成功！');
+                    
+                    // 自动生成下载链接
+                    if (data.file_id) {
+                        await fetch('/link-gen-v3/api/links/create', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({
+                                file_id: data.file_id,
+                                max_downloads: 100,
+                                expire_minutes: 1440,
+                                ip_limit_minutes: 60,
+                                ip_limit_count: 3
+                            })
+                        });
+                    }
+                    
+                    loadFiles(); // 刷新文件列表
+                    setTimeout(() => {
+                        progressDiv.style.display = 'none';
+                    }, 2000);
+                } else {
+                    progressText.textContent = '上传失败';
+                    showToast(data.message || '上传失败', 'error');
+                }
+            } catch (e) {
+                progressText.textContent = '上传失败';
+                showToast('上传失败: ' + e.message, 'error');
+            }
+        }
+        
+        // File management
+        async function toggleFileStatus(fileId) {
+            try {
+                const response = await fetch('/link-gen-v3/api/admin/files/' + fileId + '/toggle', {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showToast('状态更新成功');
+                    loadFiles();
+                } else {
+                    showToast(data.message || '操作失败', 'error');
+                }
+            } catch (e) {
+                showToast('操作失败: ' + e.message, 'error');
+            }
+        }
+        
+        async function deleteFile(fileId) {
+            if (!confirm('确定要删除这个文件吗？')) return;
+            
+            try {
+                const response = await fetch('/link-gen-v3/api/admin/files/' + fileId, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showToast('文件删除成功');
+                    loadFiles();
+                } else {
+                    showToast(data.message || '删除失败', 'error');
+                }
+            } catch (e) {
+                showToast('删除失败: ' + e.message, 'error');
+            }
+        }
+        
+        async function generateLink(fileId) {
+            try {
+                const response = await fetch('/link-gen-v3/api/links/create', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        file_id: fileId,
+                        max_downloads: 100,
+                        expire_minutes: 1440,
+                        ip_limit_minutes: 60,
+                        ip_limit_count: 3
+                    })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    const link = window.location.origin + '/link-gen-v3/api/files/download?code=' + data.link_code;
+                    showToast('链接: ' + link);
+                    loadFiles();
+                } else {
+                    showToast(data.message || '生成失败', 'error');
+                }
+            } catch (e) {
+                showToast('生成失败: ' + e.message, 'error');
+            }
+        }
+        
+        async function loadFiles() {
+            try {
+                const response = await fetch('/link-gen-v3/api/admin/files');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const files = data.files;
+                    document.getElementById('totalFiles').textContent = files.length;
+                    document.getElementById('totalDownloads').textContent = 
+                        files.reduce((sum, f) => sum + (f.download_count || 0), 0);
+                    
+                    if (files.length > 0) {
+                        const tbody = document.getElementById('fileTableBody');
+                        tbody.innerHTML = files.map((file, index) => {
+                            const ext = getFileExtension(file.filename);
+                            const isOnline = file.status !== 0;
+                            const downloadUrl = file.download_url || '';
+                            
+                            return `
+                                <tr>
+                                    <td>${index + 1}</td>
+                                    <td style="font-weight: 500; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${file.original_name || file.filename}">${file.original_name || file.filename}</td>
+                                    <td><span class="file-ext">${ext}</span></td>
+                                    <td>${formatFileSize(file.file_size)}</td>
+                                    <td>${formatDate(file.upload_time)}</td>
+                                    <td>
+                                        <span class="status-badge ${isOnline ? 'status-online' : 'status-offline'}">
+                                            ${isOnline ? '●' : '○'}
+                                        </span>
+                                    </td>
+                                    <td>${file.download_count || 0}</td>
+                                    <td>
+                                        <button class="btn btn-sm" style="padding: 2px 8px; font-size: 10px; white-space: nowrap;" onclick="toggleRowDetail(${file.id})">展开</button>
+                                    </td>
+                                    <td>
+                                        <div style="display: flex; gap: 4px; flex-wrap: nowrap;">
+                                            <button class="btn btn-sm" style="padding: 2px 8px; font-size: 10px; white-space: nowrap;" onclick="toggleFileStatus(${file.id})">${isOnline ? '下架' : '上架'}</button>
+                                            <button class="btn btn-sm btn-danger" style="padding: 2px 8px; font-size: 10px; white-space: nowrap;" onclick="deleteFile(${file.id})">删除</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr id="detail-${file.id}" style="display: none;">
+                                    <td colspan="9" style="padding: 0; background: var(--bg-secondary);">
+                                        <div style="padding: 16px;">
+                                            <div style="margin-bottom: 12px;">
+                                                <strong style="color: var(--text-secondary); font-size: 12px;">下载链接：</strong>
+                                                ${downloadUrl ? 
+                                                    `<div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+                                                        <input type="text" value="${downloadUrl}" readonly style="flex: 1; background: var(--bg-card); border: 1px solid var(--border); border-radius: 4px; padding: 8px; color: var(--text); font-family: monospace; font-size: 11px;">
+                                                        <button class="btn btn-sm" onclick="copyText('${downloadUrl}', this)" style="padding: 4px 12px;">复制</button>
+                                                    </div>` :
+                                                    `<button class="btn btn-sm" onclick="generateLink(${file.id})" style="padding: 4px 12px;">生成下载链接</button>`
+                                                }
+                                            </div>
+                                            <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                                                <div>
+                                                    <strong style="color: var(--text-secondary); font-size: 12px;">文件ID：</strong>
+                                                    <span style="font-size: 12px; color: var(--text);">${file.id}</span>
+                                                </div>
+                                                <div>
+                                                    <strong style="color: var(--text-secondary); font-size: 12px;">存储文件名：</strong>
+                                                    <span style="font-size: 12px; color: var(--text);">${file.filename}</span>
+                                                </div>
+                                                <div>
+                                                    <strong style="color: var(--text-secondary); font-size: 12px;">上传者：</strong>
+                                                    <span style="font-size: 12px; color: var(--text);">${file.uploader || 'admin'}</span>
+                                                </div>
+                                                <div>
+                                                    <strong style="color: var(--text-secondary); font-size: 12px;">链接数：</strong>
+                                                    <span style="font-size: 12px; color: var(--text);">${file.link_count || 0}</span>
+                                                </div>
+                                            </div>
+                                            <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);">
+                                                <button class="btn btn-primary" onclick="showPickupCodeModal(${file.id})" style="padding: 6px 16px; font-size: 12px;">取件码设置</button>
+                                            </div>
+                                            <div id="links-container-${file.id}" style="margin-top: 16px;"></div>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('');
+                        
+                        document.getElementById('fileTable').style.display = 'table';
+                        document.getElementById('emptyState').style.display = 'none';
+                    } else {
+                        document.getElementById('fileTable').style.display = 'none';
+                        document.getElementById('emptyState').style.display = 'block';
+                    }
+                }
+            } catch (error) {
+                console.error('加载失败:', error);
+            }
+        }
+        
+        // Password pool
+        async function loadPasswordList() {
+            try {
+                const response = await fetch('/link-gen-v3/api/password/pool/list');
+                const data = await response.json();
+                const tbody = document.getElementById('passwordTableBody');
+                if (!tbody) return;
+                if (!data.success || !data.passwords || data.passwords.length == 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">暂无密码</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = data.passwords.map((p, i) => `<tr><td>${i+1}</td><td style="font-family:monospace;">${p.password}</td><td><span class="status-badge ${p.used ? 'status-offline' : 'status-online'}">${p.used ? '已使用' : '未使用'}</span></td><td>${p.used_by || '-'}</td><td>${p.used_time ? new Date(p.used_time).toLocaleString('zh-CN') : '-'}</td></tr>`).join('');
+            } catch(e) {
+                console.error('加载失败', e);
+            }
+        }
+        
+        async function generatePool() {
+            const count = parseInt(document.getElementById('poolCount').value);
+            if (count < 1 || count > 1024) {
+                showToast('密码数量需在1-1024之间', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/link-gen-v3/api/password/pool/generate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({count})
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showToast('密码池生成成功！');
+                    closeModal('generatePoolModal');
+                    loadStats();
+                    loadPasswordList();  // 自动刷新密码池列表
+                } else {
+                    showToast(data.message || '生成失败', 'error');
+                }
+            } catch (e) {
+                showToast('生成失败: ' + e.message, 'error');
+            }
+        }
+        
+        async function clearUsedPasswords() {
+            if (!confirm('确定要清除所有已使用的密码吗？')) return;
+            
+            try {
+                const response = await fetch('/link-gen-v3/api/password/pool/clear', {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                if (data.success) {
+                    showToast('已清除已用密码');
+                    loadStats();
+                } else {
+                    showToast(data.message || '操作失败', 'error');
+                }
+            } catch (e) {
+                showToast('操作失败: ' + e.message, 'error');
+            }
+        }
+        
+        async function loadStats() {
+            try {
+                const [filesResponse, poolResponse] = await Promise.all([
+                    fetch('/link-gen-v3/api/admin/files'),
+                    fetch('/link-gen-v3/api/password/pool/status')
+                ]);
+                
+                const filesData = await filesResponse.json();
+                const poolData = await poolResponse.json();
+                
+                if (filesData.success) {
+                    document.getElementById('totalFiles').textContent = filesData.files.length;
+                    document.getElementById('totalDownloads').textContent = 
+                        filesData.files.reduce((sum, f) => sum + (f.download_count || 0), 0);
+                }
+                
+                if (poolData.success) {
+                    document.getElementById('passwordPoolSize').textContent = poolData.status.total;
+                    document.getElementById('passwordRemaining').textContent = poolData.status.available;
+                }
+            } catch (e) {
+                console.error('加载统计失败:', e);
+            }
+        }
+        
+        // 加载密码池列表
+        // 密码池 Tab - 不加载列表
+        
+        // Drag and drop
+        const uploadArea = document.getElementById('uploadArea');
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            handleFileSelect(e.dataTransfer.files);
+        });
+        
+        // Init
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStats();
+            loadFiles(); // 加载文件列表
+            
+            // 恢复 Tab 状态
+            const savedTab = localStorage.getItem('activeTab');
+            if (savedTab) {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+                
+                const activeTab = document.querySelector('.tab[data-tab="' + savedTab + '"]');
+                if (activeTab) activeTab.classList.add('active');
+                
+                const activeContent = document.getElementById(savedTab + '-tab');
+                if (activeContent) activeContent.style.display = 'block';
+                
+                // 如果是文件管理 Tab，加载数据
+                if (savedTab === 'files') loadFiles();
+            }
+        });
+    </script>
+</body>
+</html>

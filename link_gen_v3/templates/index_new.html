@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>链接生成系统V3 - 文件管理</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        .header p {
+            opacity: 0.9;
+            font-size: 1em;
+        }
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            flex-wrap: wrap;
+        }
+        .stat-item {
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #8b5cf6;
+        }
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+        }
+        .content {
+            padding: 30px;
+        }
+        .file-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 0.95em;
+        }
+        .file-table th {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+            color: white;
+            padding: 15px 10px;
+            text-align: left;
+            font-weight: 600;
+        }
+        .file-table th:first-child { border-radius: 8px 0 0 0; }
+        .file-table th:last-child { border-radius: 0 8px 0 0; }
+        .file-table td {
+            padding: 15px 10px;
+            border-bottom: 1px solid #e9ecef;
+            vertical-align: middle;
+        }
+        .file-table tr:hover {
+            background: #f8f9fa;
+        }
+        .file-table tr:last-child td {
+            border-bottom: none;
+        }
+        .file-name {
+            font-weight: 600;
+            color: #333;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .file-type {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .type-pdf { background: #ffebee; color: #c62828; }
+        .type-doc { background: #e3f2fd; color: #1565c0; }
+        .type-docx { background: #e3f2fd; color: #1565c0; }
+        .type-img { background: #e8f5e9; color: #2e7d32; }
+        .type-zip { background: #fff3e0; color: #ef6c00; }
+        .type-video { background: #f3e5f5; color: #7b1fa2; }
+        .type-audio { background: #e0f2f1; color: #00695c; }
+        .type-other { background: #f5f5f5; color: #616161; }
+        .size-badge {
+            background: #e3f2fd;
+            color: #1565c0;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+        .download-count {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: #666;
+        }
+        .download-count span {
+            color: #4caf50;
+            font-weight: 600;
+        }
+        .password-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .password-total {
+            font-size: 0.85em;
+            color: #666;
+        }
+        .password-remaining {
+            font-size: 0.9em;
+            font-weight: 600;
+            color: #4caf50;
+        }
+        .password-low {
+            color: #ff9800;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        .loading::after {
+            content: '';
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #4facfe;
+            border-top: 2px solid transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .admin-link {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+        }
+        .admin-link a {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: white;
+            color: #6366f1;
+            padding: 12px 20px;
+            border-radius: 25px;
+            text-decoration: none;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+        .admin-link a:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+        }
+        @media (max-width: 768px) {
+            .file-table {
+                font-size: 0.85em;
+            }
+            .file-table th, .file-table td {
+                padding: 10px 6px;
+            }
+            .stats-bar {
+                gap: 15px;
+                padding: 15px;
+            }
+            .stat-value {
+                font-size: 1.4em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📁 文件管理系统</h1>
+            <p>链接生成系统 V3 - 文件列表与密码池管理</p>
+        </div>
+        
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-value" id="totalFiles">-</div>
+                <div class="stat-label">文件总数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="totalDownloads">-</div>
+                <div class="stat-label">总下载次数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="passwordPoolSize">-</div>
+                <div class="stat-label">密码池总数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="passwordRemaining">-</div>
+                <div class="stat-label">剩余可用密码</div>
+            </div>
+        </div>
+        
+        <div class="content">
+            <div id="loadingState" class="loading">正在加载数据</div>
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+                <h3>暂无文件</h3>
+                <p>管理员后台可以上传文件</p>
+            </div>
+            <table id="fileTable" class="file-table" style="display: none;">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">序号</th>
+                        <th style="width: 200px;">文件名</th>
+                        <th style="width: 80px;">格式</th>
+                        <th style="width: 100px;">大小</th>
+                        <th style="width: 150px;">上传时间</th>
+                        <th style="width: 100px;">提取次数</th>
+                        <th style="width: 150px;">密码池</th>
+                    </tr>
+                </thead>
+                <tbody id="fileTableBody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <div class="admin-link">
+        <a href="/link-gen-v3/admin">🔐 管理员登录</a>
+    </div>
+    
+    <script>
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // 获取文件扩展名
+        function getFileExtension(filename) {
+            return filename.split('.').pop().toLowerCase();
+        }
+        
+        // 获取文件类型样式
+        function getFileTypeClass(ext) {
+            const typeMap = {
+                'pdf': 'type-pdf',
+                'doc': 'type-doc',
+                'docx': 'type-docx',
+                'xls': 'type-doc',
+                'xlsx': 'type-doc',
+                'ppt': 'type-doc',
+                'pptx': 'type-doc',
+                'jpg': 'type-img',
+                'jpeg': 'type-img',
+                'png': 'type-img',
+                'gif': 'type-img',
+                'webp': 'type-img',
+                'zip': 'type-zip',
+                'rar': 'type-zip',
+                '7z': 'type-zip',
+                'mp4': 'type-video',
+                'avi': 'type-video',
+                'mkv': 'type-video',
+                'mov': 'type-video',
+                'mp3': 'type-audio',
+                'wav': 'type-audio',
+                'flac': 'type-audio'
+            };
+            return typeMap[ext] || 'type-other';
+        }
+        
+        // 格式化日期
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+        
+        // 加载数据
+        async function loadData() {
+            try {
+                // 并行获取文件列表和密码池状态
+                const [filesResponse, poolResponse] = await Promise.all([
+                    fetch('/link-gen-v3/api/public/files'),
+                    fetch('/link-gen-v3/api/password/pool/status')
+                ]);
+                
+                const filesData = await filesResponse.json();
+                const poolData = await poolResponse.json();
+                
+                // 更新密码池统计
+                if (poolData.success) {
+                    document.getElementById('passwordPoolSize').textContent = poolData.total;
+                    document.getElementById('passwordRemaining').textContent = poolData.available;
+                }
+                
+                // 更新文件列表
+                if (filesData.success && filesData.files.length > 0) {
+                    const files = filesData.files;
+                    document.getElementById('totalFiles').textContent = files.length;
+                    document.getElementById('totalDownloads').textContent = 
+                        files.reduce((sum, f) => sum + (f.download_count || 0), 0);
+                    
+                    const tbody = document.getElementById('fileTableBody');
+                    tbody.innerHTML = files.map((file, index) => {
+                        const ext = getFileExtension(file.filename);
+                        const typeClass = getFileTypeClass(ext);
+                        const downloadInfo = file.link_count > 0 
+                            ? `${file.link_count}个链接 / ${file.download_count || 0}次下载`
+                            : '未生成链接';
+                        
+                        return `
+                            <tr>
+                                <td>${index + 1}</td>
+                                <td><div class="file-name" title="${file.original_name || file.filename}">${file.original_name || file.filename}</div></td>
+                                <td><span class="file-type ${typeClass}">${ext.toUpperCase()}</span></td>
+                                <td><span class="size-badge">${formatFileSize(file.file_size)}</span></td>
+                                <td>${formatDate(file.upload_time)}</td>
+                                <td><div class="download-count">${downloadInfo}</div></td>
+                                <td>
+                                    <div class="password-info">
+                                        <div class="password-total">共 ${poolData.total || 0} 组</div>
+                                        <div class="password-remaining ${poolData.available < 20 ? 'password-low' : ''}">
+                                            剩余 ${poolData.available || 0} 个
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                    
+                    document.getElementById('loadingState').style.display = 'none';
+                    document.getElementById('emptyState').style.display = 'none';
+                    document.getElementById('fileTable').style.display = 'table';
+                } else {
+                    document.getElementById('totalFiles').textContent = '0';
+                    document.getElementById('totalDownloads').textContent = '0';
+                    document.getElementById('loadingState').style.display = 'none';
+                    document.getElementById('emptyState').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('加载数据失败:', error);
+                document.getElementById('loadingState').textContent = '加载失败，请刷新页面重试';
+            }
+        }
+        
+        // 页面加载完成后加载数据
+        document.addEventListener('DOMContentLoaded', loadData);
+    </script>
+</body>
+</html>

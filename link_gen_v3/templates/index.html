@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>链接生成系统V3 - 文件下载</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        .header p {
+            opacity: 0.9;
+            font-size: 1em;
+        }
+        .content {
+            padding: 30px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: #4facfe;
+        }
+        .input-group .hint {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 5px;
+        }
+        .btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 14px 25px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            width: 100%;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        .btn:active {
+            transform: translateY(0);
+        }
+        .admin-link {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .admin-link a {
+            color: #4facfe;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .admin-link a:hover {
+            text-decoration: underline;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        .result.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .result.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .result.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .download-link {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 10px 20px;
+            background: #28a745;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: 600;
+        }
+        .download-link:hover {
+            background: #218838;
+        }
+        .file-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        .file-info .filename {
+            font-weight: 600;
+            font-size: 1.1em;
+            color: #333;
+        }
+        .file-info .filesize {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+        .file-info .expire {
+            color: #dc3545;
+            font-size: 0.85em;
+            margin-top: 5px;
+        }
+        .password-section {
+            display: none;
+            margin-top: 15px;
+            padding: 15px;
+            background: #fff3cd;
+            border-radius: 8px;
+            border: 1px solid #ffc107;
+        }
+        .password-section.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔗 文件下载</h1>
+            <p>输入链接代码和密码即可下载文件</p>
+        </div>
+        
+        <div class="content">
+            <div class="input-group">
+                <label for="linkCode">链接代码：</label>
+                <input type="text" id="linkCode" placeholder="请输入12位链接代码" maxlength="12">
+            </div>
+            
+            <div id="passwordSection" class="password-section">
+                <div class="input-group" style="margin-bottom: 10px;">
+                    <label for="password">提取密码：</label>
+                    <input type="text" id="password" placeholder="请输入4位提取密码" maxlength="4" style="text-transform: uppercase;">
+                    <div class="hint">密码一次性有效，使用后即失效</div>
+                </div>
+            </div>
+            
+            <button class="btn" onclick="validateLink()">
+                🔍 验证并下载
+            </button>
+            
+            <div id="result" class="result"></div>
+            
+            <div class="admin-link">
+                <a href="/link-gen-v3/admin">管理员登录</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentLinkCode = '';
+        
+        async function validateLink() {
+            const linkCode = document.getElementById('linkCode').value.trim().toUpperCase();
+            const password = document.getElementById('password').value.trim().toUpperCase();
+            const resultDiv = document.getElementById('result');
+            const passwordSection = document.getElementById('passwordSection');
+            
+            if (!linkCode) {
+                showResult('请输入链接代码', 'error');
+                return;
+            }
+            
+            if (linkCode.length !== 12) {
+                showResult('链接代码必须是12位字符', 'error');
+                return;
+            }
+            
+            // 如果已经有链接信息且输入了密码，直接下载
+            if (currentLinkCode && password) {
+                await downloadFile(linkCode, password);
+                return;
+            }
+            
+            // 先验证链接（不带密码或带密码）
+            try {
+                const response = await fetch('/api/links/verify', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        link_code: linkCode,
+                        password: password,
+                        require_password: password ? true : false
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // 显示文件信息
+                    const fileInfo = data.file_info;
+                    const expireDate = new Date(fileInfo.expires_at);
+                    const now = new Date();
+                    const isExpire = expireDate < now;
+                    
+                    let html = '<div class="file-info">';
+                    html += `<div class="filename">📄 ${fileInfo.original_name}</div>`;
+                    html += `<div class="filesize">大小: ${formatSize(fileInfo.file_size)}</div>`;
+                    html += `<div class="expire">过期时间: ${expireDate.toLocaleString()}</div>`;
+                    html += '</div>';
+                    
+                    if (isExpire) {
+                        showResult('链接已过期', 'error');
+                        return;
+                    }
+                    
+                    // 如果没有输入密码且服务器没有返回需要密码的错误，则显示下载
+                    if (!password && data.message && data.message.includes('密码')) {
+                        // 需要密码
+                        passwordSection.classList.add('show');
+                        currentLinkCode = linkCode;
+                        showResult('请输入提取密码', 'info');
+                    } else if (password) {
+                        // 已经有密码，直接下载
+                        showResult(html + '<a href="#" onclick="downloadFile(\'' + linkCode + '\', \'' + password + '\'); return false;" class="download-link">📥 立即下载</a>', 'success');
+                    } else {
+                        // 不需要密码
+                        showResult(html + '<a href="/link-gen-v3/api/files/download?link_code=' + linkCode + '" class="download-link">📥 立即下载</a>', 'success');
+                    }
+                } else {
+                    // 验证失败，可能需要密码
+                    if (data.message && data.message.includes('密码')) {
+                        passwordSection.classList.add('show');
+                        currentLinkCode = linkCode;
+                    }
+                    showResult(data.message || '验证失败', 'error');
+                }
+            } catch (error) {
+                showResult('网络错误，请稍后重试', 'error');
+            }
+        }
+        
+        async function downloadFile(linkCode, password) {
+            try {
+                // 先验证密码
+                const verifyRes = await fetch('/api/password/verify', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({password: password, link_code: linkCode})
+                });
+                const verifyData = await verifyRes.json();
+                
+                if (!verifyData.success) {
+                    showResult(verifyData.message || '密码错误', 'error');
+                    return;
+                }
+                
+                // 密码验证成功，下载文件
+                window.location.href = '/link-gen-v3/api/files/download?link_code=' + linkCode + '&password=' + password;
+                
+                // 密码使用后清除
+                document.getElementById('password').value = '';
+                showResult('下载已开始，密码已失效', 'success');
+                
+            } catch (error) {
+                showResult('下载失败: ' + error.message, 'error');
+            }
+        }
+        
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+            if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(2) + ' MB';
+            return (bytes / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+        }
+        
+        function showResult(message, type) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = message;
+            resultDiv.className = 'result ' + type;
+            resultDiv.style.display = 'block';
+        }
+        
+        // 回车键支持
+        document.getElementById('linkCode').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                validateLink();
+            }
+        });
+        
+        document.getElementById('password').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                validateLink();
+            }
+        });
+    </script>
+</body>
+</html>

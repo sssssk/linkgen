@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>链接生成系统V3 - 管理员面板</title>
+    <!-- 在 DOM 渲染前就恢复 Tab 状态，避免闪烁 -->
+    <script>
+        (function() {
+            var savedTab = localStorage.getItem('activeTab') || 'upload';
+            document.write('<style>');
+            document.write('.tab-content { display: none; }');
+            document.write('#' + savedTab + '-tab { display: block; }');
+            document.write('.tab { border-bottom-color: transparent; color: inherit; font-weight: normal; }');
+            document.write('.tab[data-tab="' + savedTab + '"] { border-bottom-color: #8b5cf6; color: #8b5cf6; font-weight: 600; }');
+            document.write('</style>');
+        })();
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f6fa;
+            min-height: 100vh;
+        }
+        .navbar {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .navbar h1 {
+            font-size: 1.5em;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .logout-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e1e5e9;
+        }
+        .tab {
+            padding: 15px 30px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            border-bottom-color: #8b5cf6;
+            color: #8b5cf6;
+            font-weight: 600;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .upload-area {
+            border: 2px dashed #8b5cf6;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .upload-area:hover {
+            background: #f8f9fa;
+        }
+        .upload-area.dragover {
+            background: #e3f2fd;
+            border-color: #2196f3;
+        }
+        .btn {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .file-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #e1e5e9;
+        }
+        .file-item:last-child {
+            border-bottom: none;
+        }
+        .file-info h4 {
+            margin-bottom: 5px;
+            color: #333;
+        }
+        .file-meta {
+            color: #666;
+            font-size: 0.9em;
+        }
+        .link-form {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        .link-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+        .link-code {
+            font-family: monospace;
+            background: #e9ecef;
+            padding: 5px 10px;
+            border-radius: 3px;
+            margin-right: 10px;
+        }
+        .alert {
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        .alert.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .alert.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <h1>🔗 链接生成系统V3 - 管理员面板</h1>
+        <div class="user-info">
+            <span>欢迎，管理员</span>
+            <a href="#" class="logout-btn" onclick="logout(); return false;">登出</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="tabs">
+            <div class="tab" data-tab="upload" onclick="switchTab('upload')">📤 文件上传</div>
+            <div class="tab" data-tab="files" onclick="switchTab('files')">📁 文件管理</div>
+            <div class="tab" data-tab="links" onclick="switchTab('links')">🔗 链接管理</div>
+        </div>
+
+        <!-- 文件上传标签 -->
+        <div id="upload-tab" class="tab-content active">
+            <div class="card">
+                <h3>上传新文件</h3>
+                <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                    <div style="font-size: 3em;">📁</div>
+                    <p>点击选择文件或拖拽文件到此处</p>
+                    <p style="color: #666; font-size: 0.9em;">支持：txt, pdf, doc, xls, ppt, jpg, png, zip 等格式</p>
+                </div>
+                <input type="file" id="fileInput" style="display: none;" onchange="handleFileSelect(this.files)">
+                <div id="uploadProgress" style="display: none; margin-top: 15px;">
+                    <progress id="progressBar" value="0" max="100" style="width: 100%;"></progress>
+                    <p id="progressText">上传中...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 文件管理标签 -->
+        <div id="files-tab" class="tab-content">
+            <div class="card">
+                <h3>已上传文件</h3>
+                <div class="file-list" id="fileList">
+                    <!-- 文件列表将通过JavaScript动态加载 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 链接管理标签 -->
+        <div id="links-tab" class="tab-content">
+            <div class="card">
+                <h3>链接管理</h3>
+                <div id="linkList">
+                    <!-- 链接列表将通过JavaScript动态加载 -->
+                </div>
+            </div>
+        </div>
+
+        <div id="alert" class="alert"></div>
+    </div>
+
+    <script>
+        // 切换标签页
+        function switchTab(tabName) {
+            // 保存当前 Tab 到 localStorage
+            localStorage.setItem('activeTab', tabName);
+
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+                tab.style.borderBottomColor = 'transparent';
+                tab.style.color = 'inherit';
+                tab.style.fontWeight = 'normal';
+            });
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+            const activeTab = document.querySelector('.tab[data-tab="' + tabName + '"]');
+            if (activeTab) {
+                activeTab.classList.add('active');
+                activeTab.style.borderBottomColor = '#8b5cf6';
+                activeTab.style.color = '#8b5cf6';
+                activeTab.style.fontWeight = '600';
+            }
+            document.getElementById(tabName + '-tab').classList.add('active');
+            document.getElementById(tabName + '-tab').style.display = 'block';
+
+            if (tabName === 'files') {
+                loadFiles();
+            } else if (tabName === 'links') {
+                loadLinks();
+            }
+        }
+
+        // 文件上传处理
+        function handleFileSelect(files) {
+            if (files.length === 0) return;
+            
+            const file = files[0];
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            const progressDiv = document.getElementById('uploadProgress');
+            const progressBar = document.getElementById('progressBar');
+            const progressText = document.getElementById('progressText');
+            
+            progressDiv.style.display = 'block';
+            progressText.textContent = `上传中: ${file.name}`;
+            
+            fetch('/link-gen-v3/api/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    progressBar.value = 100;
+                    progressText.textContent = '上传完成！';
+                    showAlert('文件上传成功！', 'success');
+                    setTimeout(() => {
+                        progressDiv.style.display = 'none';
+                        progressBar.value = 0;
+                    }, 2000);
+                } else {
+                    throw new Error(data.error);
+                }
+            })
+            .catch(error => {
+                showAlert('上传失败: ' + error.message, 'error');
+                progressDiv.style.display = 'none';
+            });
+        }
+
+        // 显示提示信息
+        function showAlert(message, type) {
+            const alertDiv = document.getElementById('alert');
+            alertDiv.textContent = message;
+            alertDiv.className = `alert ${type}`;
+            alertDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                alertDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // 加载文件列表
+        async function logout() {
+            try {
+                const response = await fetch("/link-gen-v3/api/admin/logout");
+                const data = await response.json();
+                if (data.redirect) {
+                    window.location.href = data.redirect;
+                } else {
+                    window.location.href = "/link-gen-v3/";
+                }
+            } catch (e) {
+                window.location.href = "/link-gen-v3/";
+            }
+        }
+
+        async function loadFiles() {
+            try {
+                const response = await fetch('/link-gen-v3/api/user_files');
+                const data = await response.json();
+                
+                const fileList = document.getElementById('fileList');
+                
+                if (data.files && data.files.length > 0) {
+                    fileList.innerHTML = data.files.map(file => `
+                        <div class="file-item">
+                            <div class="file-info">
+                                <h4>${file.filename}</h4>
+                                <div class="file-meta">
+                                    ${formatFileSize(file.size)} • 
+                                    ${new Date(file.upload_time).toLocaleString()} • 
+                                    链接数: ${file.link_count}
+                                </div>
+                            </div>
+                            <button class="btn" onclick="createLink(${file.id})">创建链接</button>
+                        </div>
+                    `).join('');
+                } else {
+                    fileList.innerHTML = '<p style="text-align: center; color: #666;">暂无上传文件</p>';
+                }
+            } catch (error) {
+                showAlert('加载文件列表失败', 'error');
+            }
+        }
+
+        // 创建下载链接
+        async function createLink(fileId) {
+            const maxDownloads = prompt('最大下载次数（0表示无限制）:', '1');
+            const expireMinutes = prompt('链接有效时长（分钟，0表示永久）:', '60');
+            const ipLimitMinutes = prompt('同一IP限制时长（分钟）:', '60');
+            const ipLimitCount = prompt('同一IP最大下载次数:', '1');
+            
+            if (maxDownloads === null || expireMinutes === null || 
+                ipLimitMinutes === null || ipLimitCount === null) return;
+            
+            try {
+                const response = await fetch('/link-gen-v3/api/create_link', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        file_id: fileId,
+                        max_downloads: parseInt(maxDownloads),
+                        expire_minutes: parseInt(expireMinutes),
+                        ip_limit_minutes: parseInt(ipLimitMinutes),
+                        ip_limit_count: parseInt(ipLimitCount)
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    const fullUrl = window.location.origin + data.download_url;
+                    showAlert(`链接创建成功！代码: ${data.link_code}<br>下载地址: ${fullUrl}`, 'success');
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (error) {
+                showAlert('创建链接失败: ' + error.message, 'error');
+            }
+        }
+
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // 拖拽上传支持
+        const uploadArea = document.getElementById('uploadArea');
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            handleFileSelect(e.dataTransfer.files);
+        });
+
+        // 页面加载时恢复 Tab 状态并检查登录状态
+        window.onload = function() {
+            const savedTab = localStorage.getItem('activeTab') || 'upload';
+            
+            // 恢复 Tab 样式
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+                tab.style.borderBottomColor = 'transparent';
+                tab.style.color = 'inherit';
+                tab.style.fontWeight = 'normal';
+            });
+            
+            const activeTab = document.querySelector('.tab[data-tab="' + savedTab + '"]');
+            if (activeTab) {
+                activeTab.classList.add('active');
+                activeTab.style.borderBottomColor = '#8b5cf6';
+                activeTab.style.color = '#8b5cf6';
+                activeTab.style.fontWeight = '600';
+            }
+
+            // 如果当前是文件管理标签，加载文件列表
+            if (savedTab === 'files') {
+                loadFiles();
+            }
+        };
+    </script>
+</body>
+</html>
